@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Atatürk AR – Hatıra Fotoğrafı</title>
+  <style>
+    /* ───────────── RESET ───────────── */
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      font-family: -apple-system, 'SF Pro Display', BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+    }
+
+    /* ───────────── LOADING ───────────── */
+    #loading {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 30%, #1a0505 0%, #080010 60%, #000 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      z-index: 999;
+      transition: opacity .65s ease;
+    }
+
+    #loading.gone {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .l-emblem {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      background: conic-gradient(#e30a17 0% 50%, #ffffff 50% 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: emblemSpin 2s ease-in-out infinite;
+      box-shadow: 0 0 40px rgba(227, 10, 23, .5);
+      margin-bottom: 24px;
+    }
+
+    .l-emblem::after {
+      content: '☽★';
+      font-size: 26px;
+      color: #e30a17;
+      background: #fff;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: -4px;
+    }
+
+    @keyframes emblemSpin {
+
+      0%,
+      100% {
+        transform: scale(1)
+      }
+
+      50% {
+        transform: scale(1.06)
+      }
+    }
+
+    .l-title {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, #fff 40%, #e30a17 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .l-sub {
+      font-size: 11px;
+      letter-spacing: 4px;
+      color: rgba(255, 255, 255, .4);
+      text-transform: uppercase;
+      margin-top: 6px;
+    }
+
+    .l-bar-wrap {
+      width: 200px;
+      height: 2px;
+      background: rgba(255, 255, 255, .12);
+      border-radius: 2px;
+      margin: 28px 0 12px;
+      overflow: hidden;
+    }
+
+    #l-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #e30a17, #ff5555);
+      border-radius: 2px;
+      width: 0%;
+      transition: width .4s ease;
+    }
+
+    #l-msg {
+      font-size: 12px;
+      color: rgba(255, 255, 255, .4);
+      letter-spacing: 1px;
+    }
+
+    /* ───────────── VIDEO ───────────── */
+    #video {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* ───────────── WEBGL CANVAS ───────────── */
+    #glc {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* ───────────── CROSSHAIR ───────────── */
+    #crosshair {
+      position: fixed;
+      left: 50%;
+      top: 46%;
+      transform: translate(-50%, -50%);
+      width: 72px;
+      height: 72px;
+      pointer-events: none;
+      z-index: 30;
+      transition: opacity .5s;
+    }
+
+    #crosshair svg {
+      overflow: visible;
+    }
+
+    .ch-ring {
+      animation: chSpin 6s linear infinite;
+      transform-origin: 36px 36px;
+    }
+
+    @keyframes chSpin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* ───────────── TOP INFO BAR ───────────── */
+    #top-ui {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 52px 20px 22px;
+      background: linear-gradient(180deg, rgba(0, 0, 0, .72) 0%, transparent 100%);
+      text-align: center;
+      color: #fff;
+      z-index: 30;
+      pointer-events: none;
+      transition: opacity .3s;
+    }
+
+    #info-main {
+      font-size: 15px;
+      font-weight: 700;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 1);
+      letter-spacing: .3px;
+    }
+
+    #info-sub {
+      font-size: 12px;
+      color: rgba(255, 255, 255, .7);
+      margin-top: 5px;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, .9);
+    }
+
+    /* ───────────── SIDE CONTROLS ───────────── */
+    #side-ui {
+      position: fixed;
+      right: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      z-index: 30;
+    }
+
+    .sbtn {
+      width: 50px;
+      height: 50px;
+      background: rgba(0, 0, 0, .55);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, .28);
+      border-radius: 13px;
+      color: #fff;
+      font-size: 20px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transition: background .12s, transform .1s;
+    }
+
+    .sbtn:active {
+      background: rgba(255, 255, 255, .22);
+      transform: scale(.93);
+    }
+
+    .s-sep {
+      height: 6px;
+    }
+
+    .sbtn span {
+      font-size: 16px;
+    }
+
+    /* ───────────── BOTTOM BAR ───────────── */
+    #bot-ui {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 16px 28px 46px;
+      background: linear-gradient(0deg, rgba(0, 0, 0, .7) 0%, transparent 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 30;
+      transition: opacity .3s;
+    }
+
+    .bbtn {
+      width: 56px;
+      height: 56px;
+      background: rgba(0, 0, 0, .55);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(255, 255, 255, .35);
+      border-radius: 50%;
+      color: #fff;
+      font-size: 21px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transition: background .12s, transform .1s;
+    }
+
+    .bbtn:active {
+      background: rgba(255, 255, 255, .22);
+      transform: scale(.93);
+    }
+
+    #shutter {
+      width: 80px;
+      height: 80px;
+      border: 4px solid rgba(255, 255, 255, .9);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform .1s;
+    }
+
+    #shutter:active {
+      transform: scale(.94);
+    }
+
+    #shutter-dot {
+      width: 64px;
+      height: 64px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform .12s;
+      box-shadow: 0 0 20px rgba(255, 255, 255, .4);
+    }
+
+    #shutter:active #shutter-dot {
+      transform: scale(.88);
+    }
+
+    /* ───────────── PLACE HINT ───────────── */
+    #place-hint {
+      position: fixed;
+      bottom: 148px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, .65);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #fff;
+      font-size: 13px;
+      padding: 9px 22px;
+      border-radius: 26px;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 30;
+      transition: opacity .5s;
+      border: 1px solid rgba(255, 255, 255, .15);
+    }
+
+    /* ───────────── iOS PERMISSION ───────────── */
+    #ios-perm {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .92);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      z-index: 990;
+    }
+
+    #ios-perm p {
+      color: rgba(255, 255, 255, .8);
+      text-align: center;
+      font-size: 15px;
+      line-height: 1.75;
+      padding: 0 44px;
+    }
+
+    #ios-perm-btn {
+      padding: 15px 40px;
+      background: #e30a17;
+      color: #fff;
+      border: none;
+      border-radius: 32px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: .5px;
+    }
+
+    /* ───────────── RESULT SCREEN ───────────── */
+    #result {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 900;
+    }
+
+    #result-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    #result-btns {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 18px 22px 50px;
+      background: linear-gradient(0deg, rgba(0, 0, 0, .88) 60%, transparent 100%);
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .rbtn {
+      padding: 14px 24px;
+      border-radius: 32px;
+      border: none;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      min-width: 96px;
+      transition: transform .1s;
+    }
+
+    .rbtn:active {
+      transform: scale(.95);
+    }
+
+    #r-retake {
+      background: rgba(255, 255, 255, .14);
+      color: #fff;
+      border: 1.5px solid rgba(255, 255, 255, .35);
+    }
+
+    #r-save {
+      background: #e30a17;
+      color: #fff;
+    }
+
+    #r-share {
+      background: #1877f2;
+      color: #fff;
+    }
+
+    /* ───────────── CAPTURE: HIDE ALL UI ───────────── */
+    .hide-ui {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transition: none !important;
+    }
+
+    /* ───────────── FLASH EFFECT ───────────── */
+    #flash {
+      position: fixed;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 800;
+      transition: opacity .08s;
+    }
+
+    #flash.on {
+      opacity: .7;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ═══════════ LOADING ═══════════ -->
+  <div id="loading">
+    <div class="l-emblem"></div>
+    <div class="l-title">Atatürk AR</div>
+    <div class="l-sub">Hatıra Fotoğrafı</div>
+    <div class="l-bar-wrap">
+      <div id="l-bar"></div>
+    </div>
+    <div id="l-msg">Başlatılıyor...</div>
+  </div>
+
+  <!-- ═══════════ CAMERA ═══════════ -->
+  <video id="video" autoplay muted playsinline></video>
+
+  <!-- ═══════════ WEBGL ═══════════ -->
+  <canvas id="glc"></canvas>
+
+  <!-- ═══════════ CROSSHAIR ═══════════ -->
+  <div id="crosshair">
+    <svg width="72" height="72" viewBox="0 0 72 72" fill="none">
+      <circle class="ch-ring" cx="36" cy="36" r="33" stroke="rgba(255,255,255,0.65)" stroke-width="1.2"
+        stroke-dasharray="6 5" />
+      <line x1="36" y1="4" x2="36" y2="20" stroke="#00ff88" stroke-width="2.5" stroke-linecap="round" />
+      <line x1="36" y1="52" x2="36" y2="68" stroke="#00ff88" stroke-width="2.5" stroke-linecap="round" />
+      <line x1="4" y1="36" x2="20" y2="36" stroke="#00ff88" stroke-width="2.5" stroke-linecap="round" />
+      <line x1="52" y1="36" x2="68" y2="36" stroke="#00ff88" stroke-width="2.5" stroke-linecap="round" />
+      <circle cx="36" cy="36" r="4" fill="#00ff88" />
+      <circle cx="36" cy="36" r="8" stroke="#00ff88" stroke-width="1" opacity="0.5" />
+    </svg>
+  </div>
+
+  <!-- ═══════════ TOP INFO ═══════════ -->
+  <div id="top-ui">
+    <div id="info-main">📱 Kamerayı yere doğrultun</div>
+    <div id="info-sub">Yeşil halkayı zemine getirip ekrana dokunun</div>
+  </div>
+
+  <!-- ═══════════ SIDE CONTROLS ═══════════ -->
+  <div id="side-ui">
+    <div class="sbtn" id="s-big" title="Büyüt">＋</div>
+    <div class="sbtn" id="s-sml" title="Küçült">－</div>
+    <div class="s-sep"></div>
+    <div class="sbtn" id="s-fwd" title="Yaklaştır"><span>▲</span></div>
+    <div class="sbtn" id="s-bwd" title="Uzaklaştır"><span>▼</span></div>
+  </div>
+
+  <!-- ═══════════ BOTTOM BAR ═══════════ -->
+  <div id="bot-ui">
+    <div class="bbtn" id="b-rotl">↺</div>
+    <div id="shutter">
+      <div id="shutter-dot"></div>
+    </div>
+    <div class="bbtn" id="b-rotr">↻</div>
+  </div>
+
+  <!-- ═══════════ PLACE HINT ═══════════ -->
+  <div id="place-hint">👆 Zemine dokunun → Heykel yerleşir</div>
+
+  <!-- ═══════════ FLASH ═══════════ -->
+  <div id="flash"></div>
+
+  <!-- ═══════════ iOS PERMISSION ═══════════ -->
+  <div id="ios-perm">
+    <div style="font-size:52px">🔄</div>
+    <p>AR deneyimi için hareket sensörü<br>iznine ihtiyaç var.</p>
+    <button id="ios-perm-btn">İzin Ver</button>
+  </div>
+
+  <!-- ═══════════ RESULT SCREEN ═══════════ -->
+  <div id="result">
+    <img id="result-img" alt="Hatıra Fotoğrafı">
+    <div id="result-btns">
+      <button class="rbtn" id="r-retake">Tekrar</button>
+      <button class="rbtn" id="r-save">💾 Kaydet</button>
+      <button class="rbtn" id="r-share">📤 Paylaş</button>
+    </div>
+  </div>
+
+  <!-- ═══════════ THREE.JS DEPENDENCIES ═══════════ -->
+  <!-- NON-MODULE scripts: eski telefonlarla en iyi uyumluluk -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/DeviceOrientationControls.js"></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ══════════════════════════════════════
+         YARDIMCILAR
+      ══════════════════════════════════════ */
+      const $ = id => document.getElementById(id);
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const W = () => window.innerWidth;
+      const H = () => window.innerHeight;
+
+      /* ══════════════════════════════════════
+         DURUM
+      ══════════════════════════════════════ */
+      const S = {
+        modelOk: false,
+        placed: false,
+        capturing: false,
+        scale: 1,
+        rotY: 0,
+        photoURL: null,
+      };
+
+      /* ══════════════════════════════════════
+         THREE.JS KURULUMU
+      ══════════════════════════════════════ */
+      const renderer = new THREE.WebGLRenderer({
+        canvas: $('glc'),
+        alpha: true,                     // arka plan transparan → video görünür
+        antialias: false,                // eski telefon performansı için kapalı
+        powerPreference: 'high-performance',
+        preserveDrawingBuffer: true,     // ekran görüntüsü için zorunlu
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); // eski telefon için sınır
+      renderer.setSize(W(), H());
+      renderer.outputEncoding = THREE.sRGBEncoding;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(68, W() / H(), 0.01, 500);
+      camera.position.set(0, 1.65, 0); // göz yüksekliği
+
+      /* Işıklar */
+      scene.add(new THREE.AmbientLight(0xffffff, 1.4));
+
+      const sunLight = new THREE.DirectionalLight(0xffffff, 1.9);
+      sunLight.position.set(5, 12, 6);
+      scene.add(sunLight);
+
+      const fillLight = new THREE.DirectionalLight(0xaaddff, 0.65);
+      fillLight.position.set(-5, 4, -4);
+      scene.add(fillLight);
+
+      const backLight = new THREE.DirectionalLight(0xffeedd, 0.4);
+      backLight.position.set(0, 3, -6);
+      scene.add(backLight);
+
+      /* Zemin halkası göstergesi (yerleştirme öncesi) */
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.32, 0.48, 48),
+        new THREE.MeshBasicMaterial({
+          color: 0x00ff88, side: THREE.DoubleSide,
+          transparent: true, opacity: 0.75,
+        })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.visible = false;
+      scene.add(ring);
+
+      /* Model grubu */
+      const modelGroup = new THREE.Group();
+      modelGroup.visible = false;
+      scene.add(modelGroup);
+
+      /* ══════════════════════════════════════
+         ZEMIN KESIŞIM (Raycaster)
+      ══════════════════════════════════════ */
+      const rc = new THREE.Raycaster();
+      const gPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); // y = 0
+
+      function groundPoint() {
+        rc.setFromCamera(new THREE.Vector2(0, 0), camera);
+        const v = new THREE.Vector3();
+        if (!rc.ray.intersectPlane(gPlane, v)) return null;
+        const dist = camera.position.distanceTo(v);
+        if (dist < 0.4 || dist > 12) return null; // çok yakın/uzak ise gösterme
+        return v;
+      }
+
+      /* ══════════════════════════════════════
+         PENCERE BOYUTU
+      ══════════════════════════════════════ */
+      window.addEventListener('resize', () => {
+        renderer.setSize(W(), H());
+        camera.aspect = W() / H();
+        camera.updateProjectionMatrix();
+      });
+
+      /* ══════════════════════════════════════
+         YÜKLEME İLERLEMESİ
+      ══════════════════════════════════════ */
+      function progress(pct, msg) {
+        $('l-bar').style.width = pct + '%';
+        if (msg) $('l-msg').textContent = msg;
+      }
+
+      /* ══════════════════════════════════════
+         KAMERA (getUserMedia)
+      ══════════════════════════════════════ */
+      async function startCamera() {
+        progress(10, 'Kamera açılıyor...');
+
+        // Eski telefonlar için kademeli fallback
+        const opts = [
+          { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
+          { video: { facingMode: 'environment' }, audio: false },
+          { video: true, audio: false },
+        ];
+
+        for (const o of opts) {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia(o);
+            $('video').srcObject = stream;
+            await $('video').play();
+            progress(35, 'Kamera hazır ✓');
+            return;
+          } catch (_) { }
+        }
+        progress(35, '⚠ Kamera izni verin ve sayfayı yenileyin');
+      }
+
+      /* ══════════════════════════════════════
+         CİHAZ YÖNELME (AR Efekti)
+      ══════════════════════════════════════ */
+      let doCtrl = null;
+
+      function initDeviceOrientation() {
+        // iOS 13+ izin gerektirir
+        if (typeof DeviceOrientationEvent !== 'undefined' &&
+          typeof DeviceOrientationEvent.requestPermission === 'function') {
+          $('ios-perm').style.display = 'flex';
+          $('ios-perm-btn').addEventListener('click', async () => {
+            $('ios-perm').style.display = 'none';
+            try {
+              const r = await DeviceOrientationEvent.requestPermission();
+              if (r === 'granted') createDO();
+            } catch (_) { createDO(); }
+          });
+        } else {
+          createDO(); // Android & masaüstü
+        }
+      }
+
+      function createDO() {
+        if (typeof THREE.DeviceOrientationControls !== 'undefined') {
+          try {
+            doCtrl = new THREE.DeviceOrientationControls(camera);
+          } catch (_) { }
+        }
+      }
+
+      /* ══════════════════════════════════════
+         GLB MODEL YÜKLEME
+      ══════════════════════════════════════ */
+      function loadModel() {
+        progress(50, 'ata_renkli_full8.glb yükleniyor...');
+
+        const loader = new THREE.GLTFLoader();
+        loader.load(
+          'ata_renkli_full8.glb',
+          /* onLoad */
+          gltf => {
+            const m = gltf.scene;
+
+            // Otomatik ölçek: en uzun kenarı ~1.85m yap
+            const box = new THREE.Box3().setFromObject(m);
+            const sz = box.getSize(new THREE.Vector3());
+            const ns = 1.85 / Math.max(sz.x, sz.y, sz.z);
+            m.scale.setScalar(ns);
+
+            // Tabanı y = 0'a hizala, yatay merkeze al
+            box.setFromObject(m);
+            const c = box.getCenter(new THREE.Vector3());
+            m.position.set(-c.x, -box.min.y, -c.z);
+
+            modelGroup.add(m);
+            S.modelOk = true;
+
+            progress(100, 'Hazır! 🇹🇷');
+            setTimeout(finishLoading, 400);
+          },
+          /* onProgress */
+          xhr => {
+            if (xhr.total) {
+              const p = Math.round(xhr.loaded / xhr.total * 40);
+              progress(50 + p, 'Model yükleniyor... %" ' + Math.round(xhr.loaded / xhr.total * 100));
+            }
+          },
+          /* onError */
+          err => {
+            console.error('[GLB Hata]', err);
+            progress(90, '⚠ ata_renkli_full8.glb bulunamadı — index.html ile aynı klasörde olmalı!');
+            setTimeout(finishLoading, 2500);
+          }
+        );
+      }
+
+      function finishLoading() {
+        ring.visible = true;
+        const el = $('loading');
+        el.classList.add('gone');
+        setTimeout(() => { try { el.remove(); } catch (_) { } }, 700);
+      }
+
+      /* ══════════════════════════════════════
+         DOKUNMA İŞLEME
+      ══════════════════════════════════════ */
+      let t0 = null, pinch0 = 0, scale0 = 1, didMove = false;
+      const glc = $('glc');
+
+      glc.addEventListener('touchstart', e => {
+        e.preventDefault();
+        didMove = false;
+        if (e.touches.length === 1) {
+          t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        } else if (e.touches.length === 2) {
+          t0 = null;
+          pinch0 = pinchDist(e);
+          scale0 = S.scale;
+        }
+      }, { passive: false });
+
+      glc.addEventListener('touchmove', e => {
+        e.preventDefault();
+        didMove = true;
+
+        if (e.touches.length === 2 && S.placed) {
+          /* Sıkıştır = ölçek */
+          const d = pinchDist(e);
+          S.scale = Math.min(8, Math.max(0.08, scale0 * (d / (pinch0 || 1))));
+          modelGroup.scale.setScalar(S.scale);
+
+        } else if (e.touches.length === 1 && S.placed && t0) {
+          /* Sürükle = zeminde kaydır */
+          const dx = e.touches[0].clientX - t0.x;
+          const dy = e.touches[0].clientY - t0.y;
+
+          const fwd = new THREE.Vector3();
+          camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+          const rgt = new THREE.Vector3();
+          rgt.crossVectors(fwd, new THREE.Vector3(0, 1, 0));
+
+          const f = 0.005;
+          modelGroup.position.addScaledVector(rgt, dx * f);
+          modelGroup.position.addScaledVector(fwd, -dy * f);
+
+          t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+      }, { passive: false });
+
+      glc.addEventListener('touchend', e => {
+        e.preventDefault();
+        if (!didMove && e.changedTouches.length === 1) tap();
+      }, { passive: false });
+
+      function pinchDist(e) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        return Math.sqrt(dx * dx + dy * dy);
+      }
+
+      /* ── Dokunma = Yerleştir ── */
+      function tap() {
+        if (!S.modelOk) return;
+        if (S.placed) return; // zaten yerleşti, artık sürükle
+
+        /* Kameranın merkezinden zemin (y=0) ile kesişimi bul */
+        let pt = groundPoint();
+        if (!pt) {
+          /* Fallback: kamera yönünde 3.5 m önüne koy */
+          const d = new THREE.Vector3();
+          camera.getWorldDirection(d); d.y = 0; d.normalize();
+          pt = new THREE.Vector3(
+            camera.position.x + d.x * 3.5,
+            0,
+            camera.position.z + d.z * 3.5
+          );
+        }
+
+        modelGroup.position.set(pt.x, 0, pt.z);
+        modelGroup.visible = true;
+        ring.visible = false;
+        S.placed = true;
+
+        /* UI güncelle */
+        $('crosshair').style.opacity = '0';
+        $('place-hint').style.opacity = '0';
+        $('info-main').textContent = '✅ Heykel yerleştirildi!';
+        $('info-sub').textContent = 'Sürükle: taşı  •  Sıkıştır: boyutlandır  •  📷: fotoğraf';
+
+        setTimeout(() => {
+          $('info-main').textContent = '🇹🇷 Yan yana gelin ve fotoğraf çekin!';
+          $('info-sub').textContent = '';
+        }, 4000);
+      }
+
+      /* ══════════════════════════════════════
+         BUTONLAR
+      ══════════════════════════════════════ */
+      function reg(id, fn) {
+        const el = $(id);
+        if (!el) return;
+        el.addEventListener('touchstart', e => { e.stopPropagation(); fn(); }, { passive: true });
+        el.addEventListener('click', () => fn());
+      }
+
+      /* Ölçek */
+      reg('s-big', () => { S.scale = Math.min(8, S.scale * 1.15); modelGroup.scale.setScalar(S.scale); });
+      reg('s-sml', () => { S.scale = Math.max(0.05, S.scale / 1.15); modelGroup.scale.setScalar(S.scale); });
+
+      /* İleri / geri (kamera yönünde) */
+      reg('s-fwd', () => {
+        const d = new THREE.Vector3();
+        camera.getWorldDirection(d); d.y = 0; d.normalize();
+        modelGroup.position.addScaledVector(d, 0.5);
+      });
+      reg('s-bwd', () => {
+        const d = new THREE.Vector3();
+        camera.getWorldDirection(d); d.y = 0; d.normalize();
+        modelGroup.position.addScaledVector(d, -0.5);
+      });
+
+      /* Döndür */
+      reg('b-rotl', () => { S.rotY -= Math.PI / 8; modelGroup.rotation.y = S.rotY; });
+      reg('b-rotr', () => { S.rotY += Math.PI / 8; modelGroup.rotation.y = S.rotY; });
+
+      /* ══════════════════════════════════════
+         FOTOĞRAF ÇEKİM
+      ══════════════════════════════════════ */
+      $('shutter').addEventListener('click', shoot);
+      $('shutter').addEventListener('touchstart', e => { e.stopPropagation(); shoot(); }, { passive: true });
+
+      async function shoot() {
+        if (S.capturing) return;
+        S.capturing = true;
+
+        /* Flash efekti */
+        const fl = $('flash');
+        fl.classList.add('on');
+        setTimeout(() => fl.classList.remove('on'), 120);
+
+        /* TÜM UI'yi gizle (temiz görüntü için) */
+        const uiIds = ['top-ui', 'side-ui', 'bot-ui', 'crosshair', 'place-hint'];
+        uiIds.forEach(id => $(id).classList.add('hide-ui'));
+
+        await sleep(80); // tarayıcının yeniden çizmesini bekle
+
+        /* Kompozit canvas oluştur */
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const cw = W() * dpr;
+        const ch = H() * dpr;
+        const out = document.createElement('canvas');
+        out.width = cw;
+        out.height = ch;
+        const ctx = out.getContext('2d');
+
+        /* 1. Video karesi (cover-fit) */
+        const vid = $('video');
+        if (vid.readyState >= 2 && vid.videoWidth) {
+          const vw = vid.videoWidth, vh = vid.videoHeight;
+          const sc = Math.max(cw / vw, ch / vh);
+          const dw = vw * sc, dh = vh * sc;
+          ctx.drawImage(vid, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+        }
+
+        /* 2. Three.js render + üstüne çiz */
+        renderer.render(scene, camera);
+        ctx.drawImage($('glc'), 0, 0, cw, ch);
+
+        /* JPEG olarak al */
+        S.photoURL = out.toDataURL('image/jpeg', 0.93);
+
+        /* Sonuç ekranını göster */
+        $('result-img').src = S.photoURL;
+        $('result').style.display = 'flex';
+
+        /* UI'yi geri getir */
+        uiIds.forEach(id => $(id).classList.remove('hide-ui'));
+        S.capturing = false;
+      }
+
+      /* ══════════════════════════════════════
+         SONUÇ EKRANI
+      ══════════════════════════════════════ */
+      $('r-retake').addEventListener('click', () => { $('result').style.display = 'none'; });
+
+      $('r-save').addEventListener('click', () => {
+        if (!S.photoURL) return;
+        const a = document.createElement('a');
+        a.href = S.photoURL;
+        a.download = '19mayis_hatira_' + Date.now() + '.jpg';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      });
+
+      $('r-share').addEventListener('click', async () => {
+        if (!S.photoURL) return;
+        try {
+          const blob = await (await fetch(S.photoURL)).blob();
+          const file = new File([blob], '19mayis_hatira.jpg', { type: 'image/jpeg' });
+
+          if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ title: '🇹🇷 19 Mayıs Hatıra Fotoğrafı', files: [file] });
+            return;
+          }
+          if (navigator.share) {
+            await navigator.share({
+              title: '🇹🇷 Atatürk AR Hatıra',
+              text: '19 Mayıs Atatürk\'ü Anma, Gençlik ve Spor Bayramı AR hatıra fotoğrafım 🇹🇷'
+            });
+            return;
+          }
+        } catch (_) { }
+        $('r-save').click(); // Paylaşım desteklenmiyorsa kaydet
+      });
+
+      /* ══════════════════════════════════════
+         ANİMASYON DÖNGÜSÜ
+      ══════════════════════════════════════ */
+      const clock = new THREE.Clock();
+
+      function loop() {
+        requestAnimationFrame(loop);
+
+        /* Cihaz yönelme kontrollerini güncelle */
+        if (doCtrl) { try { doCtrl.update(); } catch (_) { } }
+
+        /* Yerleştirme öncesi: zemin halkasını güncelle */
+        if (!S.placed) {
+          const pt = groundPoint();
+          if (pt) {
+            ring.visible = true;
+            ring.position.set(pt.x, 0.01, pt.z);
+            /* Nabız animasyonu */
+            const t = clock.getElapsedTime();
+            ring.material.opacity = 0.45 + Math.sin(t * 3.5) * 0.28;
+            ring.scale.setScalar(1 + Math.sin(t * 2) * 0.06);
+          } else {
+            ring.visible = false;
+          }
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      /* ══════════════════════════════════════
+         BAŞLAT
+      ══════════════════════════════════════ */
+      (async () => {
+        await startCamera();
+        initDeviceOrientation();
+        loadModel();
+        loop();
+      })();
+
+    })(); // IIFE sonu
+  </script>
+</body>
+
+</html>
